@@ -156,68 +156,82 @@ interface LOVSelectProps {
 
 ---
 
-## 5. API Endpoints (A confirmar com Swagger)
+## 5. API Endpoints Reais (Teamcenter OData + SOA)
 
-### 5.1 GET /items/{item_id}
+### 5.1 OData API — Queries (Teamcenter REST API)
 
-Busca dados atuais do item.
+Base URL: `http://100.99.210.110:8100/odata` ou `/api/odata` via proxy
 
-**Response:**
+#### Buscar Item por ID
+```http
+GET /Items?$filter=item_id eq 'ITEMID:1'&$select=item_id,object_string,object_desc,creation_date,owning_user&$expand=owning_user
+```
+
+#### Buscar Revisão de Item
+```http
+GET /ItemRevisions?$filter=item_id eq 'ITEMID:1' and revision_id eq 'A'&$select=item_id,revision_id,object_string,status,owning_user
+```
+
+#### Buscar Atributos ( LOVs ) via Saved Query
+```http
+GET /Items?$filter=type eq 'Item' and contains(object_desc,'termo')&$select=item_id,object_string,object_desc&$orderby=creation_date desc&$top=50
+```
+
+### 5.2 REST API — Atualização de Atributos
+
+#### PATCH Item (atualização direta)
+```http
+PATCH /odata/Items('ITEMID:1')
+Content-Type: application/json
+
+{
+  "object_desc": "Nova descrição",
+  "object_string": "Novo nome"
+}
+```
+
+#### Formato de Request para setProperties (SOA)
 ```json
 {
   "itemId": "ITEMID:1",
-  "itemType": "Document",
-  "itemName": "Meu Documento",
-  "revision": "A",
   "attributes": [
-    {
-      "name": "description",
-      "displayName": "Descrição",
-      "value": "Texto descritivo",
-      "type": "string",
-      "required": true
-    }
+    { "name": "object_desc", "value": "Nova descrição" },
+    { "name": "item_id", "value": "PART001" }
   ]
 }
 ```
 
-### 5.2 POST /items/{item_id}/attributes
+### 5.3 Autenticação
 
-Atualiza atributos do item.
+- **Método:** Bearer Token via header `Authorization: Bearer <token>`
+- **Token:** Obtido via SSO/corporativo ou API key configurada
+- **Header exemplo:**
+  ```http
+  Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+  ```
 
-**Request:**
-```json
-{
-  "attributes": [
-    { "name": "description", "value": "Novo texto" },
-    { "name": "status", "value": "RELEASED" }
-  ]
-}
-```
+### 5.4 OData Query Options (referência)
 
-**Response:**
-```json
-{
-  "success": true,
-  "message": "Atributos atualizados com sucesso"
-}
-```
+| Opção | Uso | Exemplo |
+|-------|-----|---------|
+| `$filter` | Filtro | `$filter=item_id eq 'PART001'` |
+| `$select` | Colunas | `$select=item_id,object_string` |
+| `$orderby` | Ordenação | `$orderby=creation_date desc` |
+| `$top` | Limite | `$top=50` |
+| `$skip` | Paginação | `$skip=100` |
+| `$expand` | Relacionamentos | `$expand=owning_user` |
+| `$count` | Contagem | `$count=true` |
 
-### 5.3 GET /lookups/{lov_name}
+### 5.5 Operadores OData
 
-Busca valores de LOV.
+- `eq` — equals
+- `ne` — not equal
+- `lt` / `gt` — less/greater than
+- `contains(a,b)` — string contém
+- `startswith(a,b)` — começa com
+- `and` / `or` / `not` — operadores lógicos
 
-**Response:**
-```json
-{
-  "lovName": "status_lov",
-  "options": [
-    { "value": "DRAFT", "displayValue": "Rascunho" },
-    { "value": "RELEASED", "displayValue": "Liberado" },
-    { "value": "OBSOLETE", "displayValue": "Obsoleto" }
-  ]
-}
-```
+> ⚠️ **NOTA:** Os endpoints acima são baseados na documentação OData do Teamcenter. O proxy API em `http://100.99.210.110:8100` deve implementar这些 operações translating requests para Teamcenter SOA calls. Confirme os endpoints exatos com o Swagger da API quando disponível.
 
 ---
 
